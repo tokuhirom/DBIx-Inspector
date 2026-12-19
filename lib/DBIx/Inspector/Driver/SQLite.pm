@@ -5,26 +5,63 @@ use utf8;
 use base qw/DBIx::Inspector::Driver::Base/;
 
 # DBD::SQLite's table_info() and column_info() put the schema, table and
-# column arguments into a string literal in the query as they are, so a name
-# containing a single quote breaks the query or matches the wrong rows.
-# Double the quotes before passing the names.
-sub _escape_quote {
-    my $value = shift;
-    return $value unless defined $value;
-    $value =~ s/'/''/g;
-    return $value;
-}
-
+# column arguments into the query as string literals without quoting them, so
+# a name containing a single quote breaks the query. Fetch every row instead
+# and apply the search patterns here.
 sub _table_info {
     my ($self, $catalog, $schema, $table, $type) = @_;
-    return $self->dbh->table_info(
-        $catalog, _escape_quote($schema), _escape_quote($table), $type );
+    my $sth = $self->dbh->table_info( $catalog, undef, undef, $type ) or return;
+    return _filter_sth( $sth,
+        TABLE_SCHEM => $schema,
+        TABLE_NAME  => $table,
+    );
 }
 
 sub _column_info {
     my ($self, $catalog, $schema, $table, $column) = @_;
-    return $self->dbh->column_info( $catalog, _escape_quote($schema),
-        _escape_quote($table), _escape_quote($column) );
+    my $sth = $self->dbh->column_info( $catalog, undef, undef, undef ) or return;
+    return _filter_sth( $sth,
+        TABLE_SCHEM => $schema,
+        TABLE_NAME  => $table,
+        COLUMN_NAME => $column,
+    );
+}
+
+# Convert a DBI search pattern (LIKE: '%' and '_' are wildcards) into a regexp.
+# SQLite's LIKE is case-insensitive.
+sub _pattern_to_regexp {
+    my $pattern = shift;
+    my $re = join '', map {
+          $_ eq '%' ? '.*'
+        : $_ eq '_' ? '.'
+        : quotemeta($_)
+    } split /([%_])/, $pattern;
+    return qr/\A$re\z/si;
+}
+
+sub _filter_sth {
+    my ($sth, %patterns) = @_;
+
+    my @names = @{ $sth->{NAME_uc} };
+    my %filter = map { $_ => _pattern_to_regexp($patterns{$_}) }
+                 grep { defined $patterns{$_} } keys %patterns;
+
+    my @rows;
+    ROW: while (my $row = $sth->fetchrow_arrayref) {
+        my %r;
+        @r{@names} = @$row;
+        for my $key (keys %filter) {
+            next ROW unless defined $r{$key} && $r{$key} =~ $filter{$key};
+        }
+        push @rows, [@$row];
+    }
+
+    my $sponge = DBI->connect('DBI:Sponge:', '', '', { RaiseError => 1 });
+    return $sponge->prepare( 'filtered', {
+        rows          => \@rows,
+        NUM_OF_FIELDS => scalar @names,
+        NAME          => $sth->{NAME},
+    } );
 }
 
 sub foreign_keys {
@@ -43,7 +80,8 @@ sub table_infoall_arrayref {
 sub _dbd_sqlite_foreign_key_info_monkey_patch {
     my($dbh, $pkcat, $pkschem, $pktable, $fkcat, $fkschem, $fktable) = @_;
 
-    my $sth = $dbh->table_info(undef, _escape_quote($fkschem), _escape_quote($fktable || '%'), 'TABLE') or return;
+    my $sth = $dbh->table_info(undef, undef, undef, 'TABLE') or return;
+    $sth = _filter_sth($sth, TABLE_SCHEM => $fkschem, TABLE_NAME => $fktable);
 
     my @dbi_fk_info;
     while (my $table = $sth->fetchrow_hashref()) {
