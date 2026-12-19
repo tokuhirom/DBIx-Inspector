@@ -4,6 +4,29 @@ use warnings;
 use utf8;
 use base qw/DBIx::Inspector::Driver::Base/;
 
+# DBD::SQLite's table_info() and column_info() put the schema, table and
+# column arguments into a string literal in the query as they are, so a name
+# containing a single quote breaks the query or matches the wrong rows.
+# Double the quotes before passing the names.
+sub _escape_quote {
+    my $value = shift;
+    return $value unless defined $value;
+    $value =~ s/'/''/g;
+    return $value;
+}
+
+sub _table_info {
+    my ($self, $catalog, $schema, $table, $type) = @_;
+    return $self->dbh->table_info(
+        $catalog, _escape_quote($schema), _escape_quote($table), $type );
+}
+
+sub _column_info {
+    my ($self, $catalog, $schema, $table, $column) = @_;
+    return $self->dbh->column_info( $catalog, _escape_quote($schema),
+        _escape_quote($table), _escape_quote($column) );
+}
+
 sub foreign_keys {
     my ($self, @args) = @_;
 
@@ -20,7 +43,7 @@ sub table_infoall_arrayref {
 sub _dbd_sqlite_foreign_key_info_monkey_patch {
     my($dbh, $pkcat, $pkschem, $pktable, $fkcat, $fkschem, $fktable) = @_;
 
-    my $sth = $dbh->table_info(undef, $fkschem, $fktable || '%', 'TABLE') or return;
+    my $sth = $dbh->table_info(undef, _escape_quote($fkschem), _escape_quote($fktable || '%'), 'TABLE') or return;
 
     my @dbi_fk_info;
     while (my $table = $sth->fetchrow_hashref()) {

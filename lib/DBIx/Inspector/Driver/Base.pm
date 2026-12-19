@@ -38,13 +38,24 @@ sub table_or_view {
 sub _tables {
     my ($self, $table, $type) = @_;
 
-    my $sth = $self->{dbh}->table_info( $self->catalog, $self->schema, $table, $type );
+    my $sth = $self->_table_info( $self->catalog, $self->schema, $table, $type );
 
     my $iter = DBIx::Inspector::Iterator->new(
         callback => sub { DBIx::Inspector::Table->new(inspector => $self, %{$_[0]}) },
         sth =>$sth,
     );
     return wantarray ? $iter->all : $iter;
+}
+
+# Drivers can override these to adjust the arguments.
+sub _table_info {
+    my $self = shift;
+    return $self->dbh->table_info(@_);
+}
+
+sub _column_info {
+    my $self = shift;
+    return $self->dbh->column_info(@_);
 }
 
 sub table {
@@ -74,7 +85,7 @@ sub columns {
     my ($self, $table, $column) = @_;
     $column = '%' if not defined $column;
 
-    my $sth = $self->dbh->column_info( $self->catalog, $self->schema, $table, $column );
+    my $sth = $self->_column_info( $self->catalog, $self->schema, $table, $column );
     my $iter = DBIx::Inspector::Iterator->new(
         callback =>
           sub { DBIx::Inspector::Column->new( table => $self, %{ $_[0] } ) },

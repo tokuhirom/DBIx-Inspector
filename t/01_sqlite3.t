@@ -131,5 +131,29 @@ subtest 'foreign key' => sub {
     }
 };
 
+subtest 'names with single quotes' => sub {
+    my $dbh = DBI->connect('dbi:SQLite:', '', '', {RaiseError => 1, PrintError => 0}) or die;
+    $dbh->do(q{CREATE TABLE "it's" (id INTEGER PRIMARY KEY, name TEXT)});
+    $dbh->do(q{CREATE TABLE "kid's" (id INTEGER, parent_id INTEGER REFERENCES "it's"(id))});
+    $dbh->do(q{CREATE TABLE other (id INTEGER)});
+    my $inspector = DBIx::Inspector->new(dbh => $dbh);
+
+    my $table = $inspector->table(q{it's});
+    ok $table, 'table';
+    is $table->name, q{it's};
+    is(join(',', sort map { $_->name } $table->columns), 'id,name', 'columns');
+    is $table->column('name')->name, 'name', 'column';
+    is(join(',', map { $_->name } $table->primary_key), 'id', 'primary_key');
+
+    my ($fk) = $inspector->table(q{kid's})->fk_foreign_keys;
+    ok $fk, 'fk_foreign_keys';
+    is $fk->pktable_name, q{it's};
+
+    for my $name (q{x' OR '1'='1}, q{x' UNION SELECT 1,2,3,4,5,6 --}) {
+        is $inspector->table($name), undef, "no table: $name";
+        is scalar(my @cols = $inspector->columns($name)), 0, "no columns: $name";
+    }
+};
+
 done_testing;
 
