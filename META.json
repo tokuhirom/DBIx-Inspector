@@ -4,7 +4,7 @@
       "Tokuhiro Matsuno <tokuhirom AAJKLFJEF@ GMAIL COM>"
    ],
    "dynamic_config" : 0,
-   "generated_by" : "Minilla/v0.5.5, CPAN::Meta::Converter version 2.130880",
+   "generated_by" : "Minilla/v3.3.2",
    "license" : [
       "perl_5"
    ],
@@ -21,21 +21,21 @@
          "share",
          "eg",
          "examples",
-         "author"
+         "author",
+         "builder"
       ]
    },
    "prereqs" : {
       "configure" : {
          "requires" : {
-            "CPAN::Meta" : "0",
-            "CPAN::Meta::Prereqs" : "0",
-            "Module::Build" : "0.38"
+            "Module::Build::Tiny" : "0.035"
          }
       },
       "develop" : {
          "requires" : {
             "Test::CPAN::Meta" : "0",
-            "Test::MinimumVersion" : "0.10108",
+            "Test::MinimumVersion::Fast" : "0.04",
+            "Test::PAUSE::Permissions" : "0.07",
             "Test::Pod" : "1.41",
             "Test::Spellunker" : "v0.2.7"
          }
@@ -45,7 +45,7 @@
             "Class::Accessor::Lite" : "0.05",
             "DBI" : "0",
             "Module::Load" : "0",
-            "perl" : "5.008001"
+            "perl" : "5.024"
          }
       },
       "test" : {
@@ -63,15 +63,18 @@
       "homepage" : "https://github.com/tokuhirom/DBIx-Inspector",
       "repository" : {
          "type" : "git",
-         "url" : "git://github.com/tokuhirom/DBIx-Inspector.git",
+         "url" : "https://github.com/tokuhirom/DBIx-Inspector.git",
          "web" : "https://github.com/tokuhirom/DBIx-Inspector"
       }
    },
    "version" : "0.12",
    "x_contributors" : [
-      "makamaka <makamaka.donzoko@gmail.com>",
+      "Alexandr Ciornii <alexchorny@gmail.com>",
       "Masahiro Chiba <chiba@everqueue.com>",
+      "Tokuhiro Matsuno <tokuhirom@gmail.com>",
       "hatyuki29 <hatyuki29@gmail.com>",
-      "tokuhirom <tokuhirom@gmail.com>"
-   ]
+      "makamaka <makamaka.donzoko@gmail.com>"
+   ],
+   "x_serialization_backend" : "JSON::PP version 4.16",
+   "x_static_install" : 1
 }

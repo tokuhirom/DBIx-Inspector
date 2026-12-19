@@ -2,6 +2,16 @@ Revision history for Perl extension DBIx::Inspector
 
 {{$NEXT}}
 
+    - Fixed t/01_sqlite3.t failing with SQLite 3.37+, which reports some
+      column type names in upper case (#9).
+    - Fixed t/02_mysql.t for MySQL 5.5+ (TYPE=INNODB -> ENGINE=InnoDB) and
+      t/03_pg.t for recent DBD::Pg.
+    - t/02_mysql.t and t/03_pg.t can now run against an existing database
+      via DBIX_INSPECTOR_TEST_MYSQL_DSN / DBIX_INSPECTOR_TEST_PG_DSN
+      (plus _USER and _PASSWORD).
+    - Require perl 5.24 or later.
+    - Switched the build tool to Module::Build::Tiny.
+
 0.12 2013-07-09T03:14:37Z
 
     - minil migrate

@@ -1,16 +1,32 @@
 use strict;
 use warnings;
 use Test::More;
-use Test::Requires 'Test::PostgreSQL', 'DBD::Pg';
+use Test::Requires 'DBD::Pg';
 use DBIx::Inspector;
 
-push @Test::PostgreSQL::SEARCH_PATHS, '/Library/PostgreSQL/9.0/';
+# Set DBIX_INSPECTOR_TEST_PG_DSN (and optionally _USER / _PASSWORD) to run
+# against an existing, empty database. Otherwise Test::PostgreSQL starts a
+# temporary server.
+my ($dsn, $user, $password, $pgsql);
+if ($ENV{DBIX_INSPECTOR_TEST_PG_DSN}) {
+    $dsn      = $ENV{DBIX_INSPECTOR_TEST_PG_DSN};
+    $user     = $ENV{DBIX_INSPECTOR_TEST_PG_USER};
+    $password = $ENV{DBIX_INSPECTOR_TEST_PG_PASSWORD};
+} else {
+    test_requires 'Test::PostgreSQL';
+    no warnings 'once';
+    push @Test::PostgreSQL::SEARCH_PATHS, '/Library/PostgreSQL/9.0/';
+    $pgsql = Test::PostgreSQL->new()
+        or plan skip_all => $Test::PostgreSQL::errstr;
+    $dsn = $pgsql->dsn;
+}
 
-my $pgsql = Test::PostgreSQL->new()
-    or plan skip_all => $Test::PostgreSQL::errstr;
+sub connect_db {
+    DBI->connect($dsn, $user, $password, {Warn => 0, RaiseError => 1}) or die $DBI::errstr;
+}
 
 subtest 'basic' => sub {
-    my $dbh = DBI->connect($pgsql->dsn, undef, undef, {Warn => 0, RaiseError => 1}) or die;
+    my $dbh = connect_db();
     $dbh->do(q{
         create table post (
             post_id int8 not null primary key,
@@ -41,11 +57,15 @@ subtest 'basic' => sub {
     is(join(',', sort map { $_->name } $post->columns), 'body,post_id,user_id');
     is(join(',', sort map { $_->name } $post->primary_key), 'post_id');
     my ($nopk) = grep { $_->name eq 'nopk' } @tables;
-    isa_ok $nopk->primary_key, 'DBIx::Inspector::Iterator::Null';
+    # Older DBD::Pg returned undef from primary_key_info() for a table
+    # without a primary key (DBIx::Inspector then returns a Null iterator);
+    # newer ones return an empty statement handle.
+    is $nopk->primary_key->next, undef, 'no primary key';
+    is scalar(my @pk = $nopk->primary_key), 0;
 };
 
 subtest 'foreign key' => sub {
-    my $dbh = DBI->connect($pgsql->dsn(), '', '', {RaiseError => 1, Warn => 0}) or die;
+    my $dbh = connect_db();
     $dbh->do(q{
         CREATE TABLE other (id INT NOT NULL, PRIMARY KEY (id));
     });
@@ -106,7 +126,7 @@ subtest 'foreign key' => sub {
 
 
 subtest 'system reserved word' => sub {
-    my $dbh = DBI->connect($pgsql->dsn, undef, undef, {Warn => 0, RaiseError => 1}) or die;
+    my $dbh = connect_db();
     $dbh->do(q{
         create table "user" (
             "user" serial primary key,
