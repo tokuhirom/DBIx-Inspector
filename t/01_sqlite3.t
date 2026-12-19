@@ -149,7 +149,7 @@ subtest 'names with single quotes' => sub {
     ok $fk, 'fk_foreign_keys';
     is $fk->pktable_name, q{it's};
 
-    for my $name (q{x' OR '1'='1}, q{x' UNION SELECT 1,2,3,4,5,6 --}) {
+    for my $name (q{nobody's}, q{'}, q{it''s}) {
         is $inspector->table($name), undef, "no table: $name";
         is scalar(my @cols = $inspector->columns($name)), 0, "no columns: $name";
     }
