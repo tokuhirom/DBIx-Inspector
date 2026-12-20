@@ -4,6 +4,21 @@ use warnings;
 use utf8;
 use base qw/DBIx::Inspector::Driver::Base/;
 
+# DBD::SQLite's statistics_info() does not report partial indexes.
+sub _partial_indexes {
+    my ($self, $table) = @_;
+    my $dbh = $self->dbh;
+    my $sth = $dbh->prepare(sprintf 'PRAGMA %s.index_list(%s)',
+        $dbh->quote_identifier(defined $self->schema ? $self->schema : 'main'),
+        $dbh->quote_identifier($table)) or return;
+    $sth->execute or return;
+    my @partial;
+    while (my $row = $sth->fetchrow_hashref('NAME_lc')) {
+        push @partial, $row->{name} if $row->{partial};
+    }
+    return @partial;
+}
+
 sub foreign_keys {
     my ($self, @args) = @_;
 

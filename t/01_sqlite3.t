@@ -131,5 +131,42 @@ subtest 'foreign key' => sub {
     }
 };
 
+subtest 'unique keys' => sub {
+    my $dbh = DBI->connect('dbi:SQLite:', '', '', {RaiseError => 1, PrintError => 0}) or die;
+    $dbh->do(q{
+        CREATE TABLE member (
+            id    INTEGER PRIMARY KEY,
+            email TEXT UNIQUE,
+            org   TEXT,
+            code  TEXT,
+            note  TEXT,
+            CONSTRAINT member_org_code UNIQUE (code, org)
+        )
+    });
+    $dbh->do(q{CREATE INDEX member_note ON member (note)});
+    $dbh->do(q{CREATE UNIQUE INDEX member_lower_note ON member (lower(note))});
+    $dbh->do(q{CREATE UNIQUE INDEX member_partial ON member (note) WHERE note IS NOT NULL});
+    $dbh->do(q{CREATE TABLE tag (name TEXT PRIMARY KEY, label TEXT)});
+    $dbh->do(q{CREATE TABLE plain (a TEXT)});
+    my $inspector = DBIx::Inspector->new(dbh => $dbh);
+
+    my @uks = $inspector->table('member')->unique_keys;
+    is_deeply [ map { [ $_->name, [ $_->column_names ] ] } @uks ], [
+        [ 'sqlite_autoindex_member_1', ['email'] ],
+        [ 'sqlite_autoindex_member_2', ['code', 'org'] ],
+    ], 'unique keys in key order; no pk, plain, expression or partial index';
+    is $uks[1]->table_name, 'member';
+    is_deeply [ map { $_->name } $uks[1]->columns ], ['code', 'org'], 'columns';
+    isa_ok(($uks[1]->columns)[0], 'DBIx::Inspector::Column');
+
+    my $iter = $inspector->table('member')->unique_keys;
+    is $iter->next->name, 'sqlite_autoindex_member_1', 'iterator';
+    is $iter->next->name, 'sqlite_autoindex_member_2';
+    is $iter->next, undef;
+
+    is scalar(my @tag = $inspector->table('tag')->unique_keys), 0, 'text primary key is not a unique key';
+    is scalar(my @plain = $inspector->table('plain')->unique_keys), 0, 'no unique keys';
+};
+
 done_testing;
 
