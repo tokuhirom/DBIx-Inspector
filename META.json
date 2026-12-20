@@ -67,9 +67,10 @@
          "web" : "https://github.com/tokuhirom/DBIx-Inspector"
       }
    },
-   "version" : "0.12",
+   "version" : "0.13",
    "x_contributors" : [
       "Alexandr Ciornii <alexchorny@gmail.com>",
+      "Claude <noreply@anthropic.com>",
       "Masahiro Chiba <chiba@everqueue.com>",
       "Tokuhiro Matsuno <tokuhirom@gmail.com>",
       "hatyuki29 <hatyuki29@gmail.com>",

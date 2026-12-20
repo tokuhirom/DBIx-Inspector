@@ -2,6 +2,8 @@ Revision history for Perl extension DBIx::Inspector
 
 {{$NEXT}}
 
+0.13 2026-12-20T01:10:28Z
+
     - Added $table->unique_keys, which returns DBIx::Inspector::UniqueKey
       objects for the unique indexes of a table (#1).
     - Fixed t/01_sqlite3.t failing with SQLite 3.37+, which reports some
