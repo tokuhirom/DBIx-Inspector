@@ -24,7 +24,7 @@ DBIx::Inspector - Get information from $dbh
 
 DBIx::Inspector is a inspector for $dbh.
 
-This is under development. __Any API will change without notice.__
+This is under development. **Any API will change without notice.**
 
 # METHODS
 
@@ -34,27 +34,27 @@ This is under development. __Any API will change without notice.__
 
 - `my @tables = $inspector->tables();`
 
-    Retrieve table objects from $dbh. Every elements in @tables is instance of [DBIx::Inspector::Table](http://search.cpan.org/perldoc?DBIx::Inspector::Table).
+    Retrieve table objects from $dbh. Every elements in @tables is instance of [DBIx::Inspector::Table](https://metacpan.org/pod/DBIx%3A%3AInspector%3A%3ATable).
 
 - `my $table = $inspector->table($table_name);`
 
-    Retrieve table object from $dbh. Return value is instance of [DBIx::Inspector::Table](http://search.cpan.org/perldoc?DBIx::Inspector::Table).
+    Retrieve table object from $dbh. Return value is instance of [DBIx::Inspector::Table](https://metacpan.org/pod/DBIx%3A%3AInspector%3A%3ATable).
 
 - `my @views = $inspector->views();`
 
-    Retrieve view objects from $dbh. Every elements in @views is instance of [DBIx::Inspector::Table](http://search.cpan.org/perldoc?DBIx::Inspector::Table).
+    Retrieve view objects from $dbh. Every elements in @views is instance of [DBIx::Inspector::Table](https://metacpan.org/pod/DBIx%3A%3AInspector%3A%3ATable).
 
 - `my $view = $inspector->view($view_name);`
 
-    Retrieve view object from $dbh. Return value is instance of [DBIx::Inspector::Table](http://search.cpan.org/perldoc?DBIx::Inspector::Table).
+    Retrieve view object from $dbh. Return value is instance of [DBIx::Inspector::Table](https://metacpan.org/pod/DBIx%3A%3AInspector%3A%3ATable).
 
 # AUTHOR
 
-Tokuhiro Matsuno <tokuhirom AAJKLFJEF@ GMAIL COM>
+Tokuhiro Matsuno &lt;tokuhirom AAJKLFJEF@ GMAIL COM>
 
 # SEE ALSO
 
-[DBI](http://search.cpan.org/perldoc?DBI)
+[DBI](https://metacpan.org/pod/DBI)
 
 # LICENSE
 

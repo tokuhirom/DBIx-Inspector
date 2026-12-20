@@ -1,18 +1,37 @@
 use strict;
 use warnings;
 use Test::More;
-use Test::Requires 'Test::mysqld', 'DBD::mysql';
+use Test::Requires 'DBD::mysql';
 use DBIx::Inspector;
-plan skip_all => "skip tests unless \$ENV{TEST_MYSQL} is true" unless $ENV{TEST_MYSQL};
 
-my $mysqld = Test::mysqld->new(
-    my_cnf => {
-        'skip-networking' => '',    # no TCP socket
-    }
-) or plan skip_all => $Test::mysqld::errstr;
+# Set DBIX_INSPECTOR_TEST_MYSQL_DSN (and optionally _USER / _PASSWORD) to run
+# against an existing, empty database. Otherwise Test::mysqld starts a
+# temporary server when TEST_MYSQL is true.
+my ($dsn, $user, $password, $mysqld);
+if ($ENV{DBIX_INSPECTOR_TEST_MYSQL_DSN}) {
+    $dsn      = $ENV{DBIX_INSPECTOR_TEST_MYSQL_DSN};
+    $user     = $ENV{DBIX_INSPECTOR_TEST_MYSQL_USER};
+    $password = $ENV{DBIX_INSPECTOR_TEST_MYSQL_PASSWORD};
+} else {
+    plan skip_all => "skip tests unless \$ENV{TEST_MYSQL} or \$ENV{DBIX_INSPECTOR_TEST_MYSQL_DSN} is set"
+        unless $ENV{TEST_MYSQL};
+    test_requires 'Test::mysqld';
+    no warnings 'once';
+    $mysqld = Test::mysqld->new(
+        my_cnf => {
+            'skip-networking' => '',    # no TCP socket
+        }
+    ) or plan skip_all => $Test::mysqld::errstr;
+    $dsn = $mysqld->dsn(dbname => 'test');
+}
+
+sub connect_db {
+    my %attr = @_;
+    DBI->connect($dsn, $user, $password, {RaiseError => 1, %attr}) or die $DBI::errstr;
+}
 
 subtest 'basic' => sub {
-    my $dbh = DBI->connect($mysqld->dsn(dbname => 'test')) or die;
+    my $dbh = connect_db();
     $dbh->do(q{
         create table post (
             post_id int unsigned not null primary key,
@@ -38,14 +57,14 @@ subtest 'basic' => sub {
 };
 
 subtest 'foreign key' => sub {
-    my $dbh = DBI->connect($mysqld->dsn(dbname => 'test'), '', '', {RaiseError => 1, 'mysql_multi_statements' => 1}) or die;
+    my $dbh = connect_db(mysql_multi_statements => 1);
     $dbh->do(q{
-        CREATE TABLE other (id INT NOT NULL, PRIMARY KEY (id)) TYPE=INNODB;
-        CREATE TABLE parent(id INT NOT NULL, PRIMARY KEY (id)) TYPE=INNODB;
+        CREATE TABLE other (id INT NOT NULL, PRIMARY KEY (id)) ENGINE=InnoDB;
+        CREATE TABLE parent(id INT NOT NULL, PRIMARY KEY (id)) ENGINE=InnoDB;
         CREATE TABLE child(id INT, parent_id INT, INDEX par_ind (parent_id),
             FOREIGN KEY (parent_id) REFERENCES parent(id)
             ON DELETE SET NULL
-        ) TYPE=INNODB;
+        ) ENGINE=InnoDB;
     }) or die;
     my $inspector = DBIx::Inspector->new(dbh => $dbh);
     my $parent = $inspector->table('parent');

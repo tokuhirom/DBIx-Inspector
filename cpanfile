@@ -1,7 +1,11 @@
-requires 'Class::Accessor::Lite', 0.05;
+requires 'perl', '5.024';
+requires 'Class::Accessor::Lite', '0.05';
 requires 'DBI';
 requires 'Module::Load';
-requires 'perl', '5.008001';
+
+on configure => sub {
+    requires 'Module::Build::Tiny', '0.035';
+};
 
 on test => sub {
     requires 'Test::More', '0.98';

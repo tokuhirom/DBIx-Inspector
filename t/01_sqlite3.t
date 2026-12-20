@@ -60,14 +60,14 @@ subtest 'columns' => sub {
     subtest 'body' => sub {
         my $col = $post->column('body');
         is $col->data_type, undef;
-        is $col->type_name, 'varchar';
+        is lc $col->type_name, 'varchar';
         is $col->column_size, 255;
         is $col->column_def, undef;
     };
     subtest 'user_id' => sub {
         my $col = $post->column('user_id');
         is $col->data_type, undef;
-        is $col->type_name, 'int';
+        is lc $col->type_name, 'int', 'SQLite 3.37+ reports some type names in upper case';
         is $col->column_size, undef;
         is $col->column_def, undef;
     };
