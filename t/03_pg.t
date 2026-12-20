@@ -147,5 +147,32 @@ subtest 'system reserved word' => sub {
 
 
 
+subtest 'unique keys' => sub {
+    my $dbh = connect_db();
+    $dbh->do(q{
+        CREATE TABLE member (
+            id    INT NOT NULL PRIMARY KEY,
+            email TEXT CONSTRAINT member_email UNIQUE,
+            org   TEXT,
+            code  TEXT,
+            note  TEXT,
+            CONSTRAINT member_org_code UNIQUE (code, org)
+        )
+    });
+    $dbh->do(q{CREATE INDEX member_note ON member (note)});
+    $dbh->do(q{CREATE UNIQUE INDEX member_lower_note ON member (lower(note))});
+    $dbh->do(q{CREATE UNIQUE INDEX member_partial ON member (note) WHERE note IS NOT NULL});
+    $dbh->do(q{CREATE UNIQUE INDEX member_include ON member (note) INCLUDE (org)});
+    my $inspector = DBIx::Inspector->new(dbh => $dbh);
+    my @uks = $inspector->table('member')->unique_keys;
+    is_deeply [ map { [ $_->name, [ $_->column_names ] ] } @uks ], [
+        [ 'member_email',    ['email'] ],
+        [ 'member_include',  ['note'] ],
+        [ 'member_org_code', ['code', 'org'] ],
+    ], 'unique keys in key order; no pk, plain, expression or partial index, no INCLUDE columns';
+    is_deeply [ map { $_->name } $uks[2]->columns ], ['code', 'org'], 'columns';
+    $dbh->do(q{DROP TABLE member});
+};
+
 done_testing;
 

@@ -4,6 +4,15 @@ use warnings;
 use utf8;
 use base qw/DBIx::Inspector::Driver::Base/;
 
+# Without a schema, statistics_info() returns the indexes of tables with the
+# same name in every database. Use the current database instead.
+sub _statistics_info {
+    my ($self, $table) = @_;
+    my $schema = $self->schema;
+    ($schema) = $self->dbh->selectrow_array('SELECT DATABASE()') unless defined $schema;
+    return $self->dbh->statistics_info( $self->catalog, $schema, $table, 1, 0 );
+}
+
 sub foreign_keys {
     my ($self, @args) = @_;
 

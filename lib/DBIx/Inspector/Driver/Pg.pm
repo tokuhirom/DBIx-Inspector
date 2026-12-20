@@ -76,5 +76,11 @@ sub columns {
 }
 
 
+# INCLUDE columns (PostgreSQL 11+) are not part of the key.
+sub _is_unique_key_column {
+    my ($self, $row) = @_;
+    return !defined $row->{PG_IS_KEY_COLUMN} || $row->{PG_IS_KEY_COLUMN};
+}
+
 1;
 

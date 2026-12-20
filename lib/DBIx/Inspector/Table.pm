@@ -29,6 +29,11 @@ sub primary_key {
     return $self->inspector->primary_key($self->name);
 }
 
+sub unique_keys {
+    my $self = shift;
+    return $self->inspector->unique_keys($self->name);
+}
+
 sub pk_foreign_keys {
     my ($self, $opt) = @_;
 
@@ -92,6 +97,14 @@ Get L<DBIx::Inspector::Column> object for $name.
 =item my @pk = $table->primary_key();
 
 Get L<DBIx::Inspector::Column> objects for primary keys.
+
+=item my @unique_keys = $table->unique_keys();
+
+Get L<DBIx::Inspector::UniqueKey> objects, one for each unique index (or
+unique constraint) of the table, sorted by name. The primary key is not
+included; use C<primary_key()> for it. Partial indexes and indexes on
+expressions are not included either, since they do not make the columns
+unique. In scalar context, returns an iterator.
 
 =back
 

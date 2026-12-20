@@ -104,5 +104,29 @@ subtest 'foreign key' => sub {
     }
 };
 
+subtest 'unique keys' => sub {
+    my $dbh = connect_db();
+    $dbh->do(q{
+        CREATE TABLE member (
+            id    INT NOT NULL PRIMARY KEY,
+            email VARCHAR(255),
+            org   VARCHAR(255),
+            code  VARCHAR(255),
+            note  VARCHAR(255),
+            UNIQUE KEY member_email (email),
+            UNIQUE KEY member_org_code (code, org),
+            KEY member_note (note)
+        ) ENGINE=InnoDB
+    });
+    my $inspector = DBIx::Inspector->new(dbh => $dbh);
+    my @uks = $inspector->table('member')->unique_keys;
+    is_deeply [ map { [ $_->name, [ $_->column_names ] ] } @uks ], [
+        [ 'member_email',    ['email'] ],
+        [ 'member_org_code', ['code', 'org'] ],
+    ], 'unique keys in key order; no primary key or plain index';
+    is_deeply [ map { $_->name } $uks[1]->columns ], ['code', 'org'], 'columns';
+    $dbh->do(q{DROP TABLE member});
+};
+
 done_testing;
 

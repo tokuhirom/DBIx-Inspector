@@ -2,6 +2,8 @@ Revision history for Perl extension DBIx::Inspector
 
 {{$NEXT}}
 
+    - Added $table->unique_keys, which returns DBIx::Inspector::UniqueKey
+      objects for the unique indexes of a table (#1).
     - Fixed t/01_sqlite3.t failing with SQLite 3.37+, which reports some
       column type names in upper case (#9).
     - Fixed t/02_mysql.t for MySQL 5.5+ (TYPE=INNODB -> ENGINE=InnoDB) and
